@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    container_name: uja-asistencias
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app/uploads:/code/app/uploads
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Madrid

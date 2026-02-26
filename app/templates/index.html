@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UJA - Limpiador de Asistencias</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <header>
+                <h1>UJA Asistencias</h1>
+                <p class="subtitle">Convierte tus PDFs de la UJA en listados CSV limpios</p>
+            </header>
+
+            <form id="uploadForm">
+                <div class="upload-area" id="dropZone">
+                    <span class="upload-icon">📄</span>
+                    <p id="fileNameDisplay">Arrastra tu PDF aquí o haz clic para buscar</p>
+                    <input type="file" id="fileInput" name="file" accept=".pdf">
+                </div>
+                <button type="submit" class="btn" id="uploadBtn">Procesar PDF</button>
+            </form>
+
+            <div class="loading" id="loader">
+                <div class="spinner"></div>
+                <p>Procesando archivo...</p>
+            </div>
+
+            <div class="results" id="resultArea">
+                <div class="success-icon">✅</div>
+                <h2 id="resultTitle">¡Listo!</h2>
+                <p id="resultMessage" style="margin-bottom: 20px;"></p>
+                <a id="downloadBtn" href="#" class="btn" style="background: #27ae60;">Descargar CSV</a>
+            </div>
+
+            <div class="footer">
+                Procesado seguro localmente • Hecho con ❤️ para la UJA
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadForm = document.getElementById('uploadForm');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const loader = document.getElementById('loader');
+        const resultArea = document.getElementById('resultArea');
+        const resultMessage = document.getElementById('resultMessage');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        // Drag & Drop
+        dropZone.onclick = () => fileInput.click();
+
+        dropZone.ondragover = (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        };
+
+        dropZone.ondragleave = () => {
+            dropZone.classList.remove('dragover');
+        };
+
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                updateFileName();
+            }
+        };
+
+        fileInput.onchange = updateFileName;
+
+        function updateFileName() {
+            if (fileInput.files.length) {
+                fileNameDisplay.textContent = fileInput.files[0].name;
+                fileNameDisplay.style.color = 'var(--primary)';
+                fileNameDisplay.style.fontWeight = '600';
+            }
+        }
+
+        uploadForm.onsubmit = async (e) => {
+            e.preventDefault();
+            if (!fileInput.files.length) return alert('Por favor, selecciona un archivo');
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            uploadForm.style.display = 'none';
+            loader.style.display = 'block';
+            resultArea.style.display = 'none';
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                loader.style.display = 'none';
+                
+                if (data.success) {
+                    resultArea.style.display = 'block';
+                    resultMessage.textContent = `Se han encontrado ${data.count} alumnos en "${data.filename}".`;
+                    downloadBtn.href = data.download_url;
+                } else {
+                    uploadForm.style.display = 'block';
+                    alert('Error: ' + data.message);
+                }
+            } catch (err) {
+                loader.style.display = 'none';
+                uploadForm.style.display = 'block';
+                alert('Ocurrió un error al subir el archivo');
+            }
+        };
+    </script>
+</body>
+</html>
