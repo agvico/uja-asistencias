@@ -42,6 +42,25 @@
                 Procesado seguro localmente • Hecho con ❤️ para la UJA
             </div>
         </div>
+
+        <div class="history-card" id="historyCard">
+            <h2><span>🕒</span> Histórico de Subidas</h2>
+            <div class="history-table-container">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha y Hora</th>
+                            <th>Archivo</th>
+                            <th>Registros</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <!-- History items will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -109,6 +128,9 @@
                     resultArea.style.display = 'block';
                     resultMessage.textContent = `Se han encontrado ${data.count} alumnos en "${data.filename}".`;
                     downloadBtn.href = data.download_url;
+                    
+                    // Actualizar el historial después de una subida exitosa
+                    fetchHistory();
                 } else {
                     uploadForm.style.display = 'block';
                     alert('Error: ' + data.message);
@@ -119,6 +141,37 @@
                 alert('Ocurrió un error al subir el archivo');
             }
         };
+
+        // Historial logic
+        async function fetchHistory() {
+            try {
+                const response = await fetch('/history');
+                const data = await response.json();
+                renderHistory(data);
+            } catch (err) {
+                console.error('Error fetching history:', err);
+            }
+        }
+
+        function renderHistory(data) {
+            const historyBody = document.getElementById('historyBody');
+            if (data.length === 0) {
+                historyBody.innerHTML = '<tr><td colspan="4" class="empty-history">No hay subidas recientes.</td></tr>';
+                return;
+            }
+
+            historyBody.innerHTML = data.map(item => `
+                <tr>
+                    <td class="timestamp">${item.timestamp}</td>
+                    <td class="file-name" title="${item.filename}">${item.filename}</td>
+                    <td><span class="count-badge">${item.count}</span></td>
+                    <td><a href="${item.download_url}" class="action-btn">Descargar CSV</a></td>
+                </tr>
+            `).join('');
+        }
+
+        // Cargar historial al inicio
+        fetchHistory();
     </script>
 </body>
 </html>
